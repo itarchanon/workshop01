@@ -8,7 +8,7 @@ const register = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    // 1.ตรวจ input
+    // ตรวจ input
     if (!username || !password) {
       return sendResponse(res, 400, 'username and password are required', null);
     }
@@ -16,19 +16,19 @@ const register = async (req, res) => {
       return sendResponse(res, 400, 'password must be at least 6 characters', null);
     }
 
-    // 2.เช็ค username ซ้ำ
+    // เช็ค username ซ้ำ
     const existingUser = await User.findOne({ username });
     if (existingUser) {
       return sendResponse(res, 400, 'username already exists', null);
     }
 
-    // 3.hash password
+    // hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 4.บันทึก
+    // บันทึก
     const user = await User.create({ username, password: hashedPassword });
 
-    // 5.ตอบกลับ (ไม่ส่ง password กลับ)
+    // ตอบกลับ (ไม่ส่ง password กลับ)
     return sendResponse(res, 201, 'register success', {
       _id: user._id,
       username: user.username,
@@ -44,34 +44,34 @@ const login = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    // 1. ตรวจ input
+    // ตรวจ input
     if (!username || !password) {
       return sendResponse(res, 400, 'username and password are required', null);
     }
 
-    // 2. หา user
+    // หา user
     const user = await User.findOne({ username });
     if (!user) {
       return sendResponse(res, 401, 'invalid username or password', null);
     }
 
-    // 3. เทียบ password
+    // เทียบ password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return sendResponse(res, 401, 'invalid username or password', null);
     }
 
-    // 4. เช็คว่าถูก approve แล้วหรือยัง
+    // เช็คว่าถูก approve แล้วหรือยัง
     if (!user.isApproved) {
       return sendResponse(res, 401, 'account is waiting for approval', null);
     }
 
-    // 5. ออก token
+    // ออก token
     const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
       expiresIn: '1d',
     });
 
-    // 6. ตอบกลับ
+    // ตอบกลับ
     return sendResponse(res, 200, 'login success', {
       token,
       user: {
@@ -89,23 +89,23 @@ const approveUser = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // 1. ตรวจรูปแบบ id
+    // ตรวจรูปแบบ id
     if (!mongoose.isValidObjectId(id)) {
       return sendResponse(res, 400, 'invalid user id', null);
     }
 
-    // 2. หา user
+    // หา user
     const user = await User.findById(id);
     if (!user) {
       return sendResponse(res, 400, 'user not found', null);
     }
 
-    // 3. เช็คว่า approve อยู่แล้วหรือไม่
+    // เช็คว่า approve อยู่แล้วหรือไม่
     if (user.isApproved) {
       return sendResponse(res, 400, 'user is already approved', null);
     }
 
-    // 4. approve และบันทึก
+    // approve และบันทึก
     user.isApproved = true;
     await user.save();
 

@@ -8,17 +8,17 @@ const createOrder = async (req, res) => {
     const { id } = req.params;
     const { quantity } = req.body;
 
-    // 1. ตรวจ id
+    // ตรวจ id
     if (!mongoose.isValidObjectId(id)) {
       return sendResponse(res, 400, 'invalid product id', null);
     }
 
-    // 2. ตรวจ quantity (ต้องเป็นจำนวนเต็ม >= 1)
+    // ตรวจ quantity (ต้องเป็นจำนวนเต็ม >= 1)
     if (!Number.isInteger(quantity) || quantity < 1) {
       return sendResponse(res, 400, 'quantity must be an integer of at least 1', null);
     }
 
-    // 3. เช็คและหัก stock ในคำสั่งเดียว (atomic)
+    // เช็คและหัก stock ในคำสั่งเดียว (atomic)
     const product = await Product.findOneAndUpdate(
       { _id: id, stock: { $gte: quantity } },
       { $inc: { stock: -quantity } },
@@ -34,7 +34,7 @@ const createOrder = async (req, res) => {
       return sendResponse(res, 400, 'not enough stock', null);
     }
 
-    // 4. สร้าง Order (ถ้าล้มเหลว คืน stock)
+    // สร้าง Order (ถ้าล้มเหลว คืน stock)
     try {
       const order = await Order.create({
         product: product._id,

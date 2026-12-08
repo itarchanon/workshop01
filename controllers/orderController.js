@@ -18,7 +18,7 @@ const createOrder = async (req, res) => {
       return sendResponse(res, 400, 'quantity must be an integer of at least 1', null);
     }
 
-    // เช็คและหัก stock ในคำสั่งเดียว (atomic)
+    // เช็คและหัก stock ในคำสั่งเดียว (atomic) ตรงจากฐานข้อมูล
     const product = await Product.findOneAndUpdate(
       { _id: id, stock: { $gte: quantity } },
       { $inc: { stock: -quantity } },

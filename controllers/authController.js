@@ -28,7 +28,7 @@ const register = async (req, res) => {
     // บันทึก
     const user = await User.create({ username, password: hashedPassword });
 
-    // ตอบกลับ (ไม่ส่ง password กลับ)
+    // ตอบกลับ (จะไม่ส่ง password กลับเพื่อความปลอดภัย)
     return sendResponse(res, 201, 'register success', {
       _id: user._id,
       username: user.username,

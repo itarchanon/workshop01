@@ -77,6 +77,7 @@ const login = async (req, res) => {
       user: {
         _id: user._id,
         username: user.username,
+        role: user.role,
       },
     });
   } catch (error) {
@@ -120,4 +121,101 @@ const approveUser = async (req, res) => {
   }
 };
 
-module.exports = { register, login, approveUser };
+const getUsers = async (req, res) => {
+  try {
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    return sendResponse(res, 200, 'success', users);
+  } catch (error) {
+    console.error(error);
+    return sendResponse(res, 500, 'internal server error', null);
+  }
+};
+
+const updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { username } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return sendResponse(res, 400, 'invalid user id', null);
+    }
+    if (!username || !username.trim()) {
+      return sendResponse(res, 400, 'username is required', null);
+    }
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { username },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    if (!user) {
+      return sendResponse(res, 400, 'user not found', null);
+    }
+    return sendResponse(res, 200, 'update user success', user);
+  } catch (error) {
+    if (error.code === 11000) {
+      return sendResponse(res, 400, 'username already exists', null);
+    }
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return sendResponse(res, 400, error.message, null);
+    }
+    console.error(error);
+    return sendResponse(res, 500, 'internal server error', null);
+  }
+};
+
+const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return sendResponse(res, 400, 'invalid user id', null);
+    }
+    if (String(req.user._id) === id) {
+      return sendResponse(res, 400, 'cannot delete yourself', null);
+    }
+
+    const user = await User.findByIdAndDelete(id).select('-password');
+    if (!user) {
+      return sendResponse(res, 400, 'user not found', null);
+    }
+    return sendResponse(res, 200, 'delete user success', user);
+  } catch (error) {
+    console.error(error);
+    return sendResponse(res, 500, 'internal server error', null);
+  }
+};
+
+const updateUserRole = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return sendResponse(res, 400, 'invalid user id', null);
+    }
+    if (!['customer', 'staff'].includes(role)) {
+      return sendResponse(res, 400, 'role must be customer or staff', null);
+    }
+    if (String(req.user._id) === id) {
+      return sendResponse(res, 400, 'cannot change your own role', null);
+    }
+
+    const user = await User.findByIdAndUpdate(
+      id,
+      { role },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    if (!user) {
+      return sendResponse(res, 400, 'user not found', null);
+    }
+    return sendResponse(res, 200, 'update role success', user);
+  } catch (error) {
+    console.error(error);
+    return sendResponse(res, 500, 'internal server error', null);
+  }
+};
+
+module.exports = { register, login, approveUser, getUsers, updateUser, deleteUser, updateUserRole };

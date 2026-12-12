@@ -3,6 +3,7 @@ const connectDB = require('./config/db');
 const sendResponse = require('./utils/response');
 
 var express = require('express');
+var cors = require('cors');
 var logger = require('morgan');
 
 var authRouter = require('./routes/auth');
@@ -12,6 +13,7 @@ var orderRouter = require('./routes/orders');
 var app = express();
 
 connectDB();
+app.use(cors());
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
